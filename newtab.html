@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java面试每日一题</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.card{background:#1e293b;border-radius:16px;padding:40px;max-width:700px;width:100%;border:1px solid #334155;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+.badge{display:inline-block;background:rgba(56,189,248,0.15);color:#38bdf8;padding:4px 12px;border-radius:20px;font-size:0.8em;margin-bottom:20px}
+.question{font-size:1.3em;color:#facc15;margin:20px 0;line-height:1.6}
+.answer{background:#0f172a;border-radius:12px;padding:20px;margin:20px 0;border-left:3px solid #4ade80;line-height:1.8;font-size:0.95em}
+.answer strong{color:#4ade80}
+.answer code{background:#334155;padding:2px 6px;border-radius:4px;color:#f472b6;font-size:0.9em}
+.footer{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.footer a{background:#334155;color:#94a3b8;padding:8px 16px;border-radius:20px;text-decoration:none;font-size:0.85em;transition:all .2s}
+.footer a:hover{background:#38bdf8;color:#0f172a}
+.action{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.btn{background:linear-gradient(135deg,#facc15,#eab308);color:#0f172a;border:none;padding:10px 24px;border-radius:24px;font-size:1em;cursor:pointer;font-weight:600;transition:all .2s}
+.btn:hover{transform:scale(1.05)}
+.counter{text-align:center;color:#64748b;margin-top:15px;font-size:0.85em}
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="badge" id="badge">📋 第 <span id="qnum">1</span>/45 题</span>
+  <div class="question" id="question">加载中...</div>
+  <div class="answer" id="answer" style="display:none">加载中...</div>
+  <div class="action">
+    <button class="btn" id="showBtn" onclick="toggleAnswer()">💡 显示答案</button>
+    <button class="btn" id="nextBtn" onclick="nextQuestion()" style="display:none">➡️ 下一题</button>
+  </div>
+  <div class="counter" id="counter"></div>
+  <div class="footer">
+    <a href="https://Abyte-zym.github.io/arsenal/" target="_blank">🎯 弹药库·40+免费工具</a>
+    <a href="https://Abyte-zym.github.io/arsenal/shop.html" target="_blank">🛒 ¥9.9押题密卷</a>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {q:"HashMap的底层数据结构是什么？JDK 1.7和1.8有什么区别？",a:"<strong>JDK 1.7：</strong>数组+链表（头插法），扩容时可能出现环形链表导致死循环。<br><br><strong>JDK 1.8：</strong>数组+链表+<strong>红黑树</strong>（尾插法）。链表长度≥8且数组长度≥64时，链表转红黑树；红黑树节点≤6时退化为链表。put流程：hash→定位数组索引→若空直接插入→若不空判断是否树节点→树插入/链插入→判断是否扩容。"},
+  {q:"ConcurrentHashMap在JDK 1.7和1.8中如何保证线程安全？",a:"<strong>JDK 1.7：</strong>采用<strong>Segment分段锁</strong>（继承ReentrantLock），默认16个Segment，每个Segment独立加锁，并发度16。<br><br><strong>JDK 1.8：</strong>采用<strong>CAS+synchronized</strong>。put时若桶为空→CAS插入；若桶不为空→synchronized锁住头节点。锁粒度从Segment降到单个桶节点，并发度大幅提升。扩容时支持多线程并发迁移（transfer）。"},
+  {q:"Spring Boot的自动配置原理是什么？",a:"<strong>核心注解：</strong>@SpringBootApplication → @EnableAutoConfiguration → @Import(AutoConfigurationImportSelector.class)<br><br><strong>流程：</strong>①启动时加载<code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>文件 ②读取所有配置类全限定名 ③通过@Conditional条件注解按需生效（如@ConditionalOnClass检查依赖是否存在）④自动创建Bean注入容器。<br><br><strong>所以：</strong>加了spring-boot-starter-web，就有Tomcat+DispatcherServlet——这就是约定优于配置。"},
+  {q:"Redis缓存穿透、击穿、雪崩是什么？怎么解决？",a:"<strong>穿透：</strong>查不存在的数据→请求直接到DB。<br>→ 布隆过滤器过滤不存在的key + 缓存空值(短TTL)<br><br><strong>击穿：</strong>热点key过期→高并发打到DB。<br>→ 互斥锁(setnx) + 逻辑过期(永不过期+异步更新) + 热点数据预加载<br><br><strong>雪崩：</strong>大量key同时过期→DB崩溃。<br>→ TTL加随机值 + 多级缓存 + 限流降级 + 集群高可用"},
+  {q:"Spring事务@Transactional在什么情况下会失效？",a:"<strong>6种失效场景：</strong><br>1. <strong>方法非public：</strong>AOP代理无法拦截私有/默认方法<br>2. <strong>同类内部调用：</strong>this.method()不走代理→事务不生效<br>3. <strong>异常被try-catch吞掉：</strong>Spring只对未被捕获的RuntimeException回滚<br>4. <strong>异常类型不匹配：</strong>默认只对RuntimeException+Error回滚，checked异常需<code>rollbackFor=Exception.class</code><br>5. <strong>数据库引擎不支持：</strong>MyISAM不支持事务<br>6. <strong>多线程：</strong>事务绑定线程，新线程不在同一事务中"},
+  {q:"MySQL索引失效的常见场景有哪些？",a:"<strong>7种失效场景：</strong><br>1. <strong>最左前缀不匹配：</strong>联合索引(a,b,c)，查b或c不走索引<br>2. <strong>LIKE以%开头：</strong><code>LIKE '%abc'</code> 不走<br>3. <strong>索引列上做函数/计算：</strong><code>WHERE YEAR(date)=2026</code><br>4. <strong>隐式类型转换：</strong>字符串列用数字查 → <code>WHERE phone=13800138000</code><br>5. <strong>OR条件中有非索引列</strong><br>6. <strong>范围查询右边列失效：</strong><code>WHERE a>10 AND b=5</code> — b不走<br>7. <strong>!= 或 IS NULL/IS NOT NULL</strong>（某些情况）"},
+  {q:"RocketMQ如何保证消息不丢失？",a:"<strong>三阶段保证：</strong><br><strong>生产端：</strong>同步刷盘+同步发送（send(msg, timeout)），失败重试2次。或使用事务消息（半消息+本地事务回查）。<br><strong>Broker端：</strong>同步刷盘（flushDiskType=SYNC_FLUSH）+主从同步复制。<br><strong>消费端：</strong>手动ACK（consumeMessage返回CONSUME_SUCCESS后再提交offset）。消费失败→重试（默认16次）→死信队列人工处理。"},
+  {q:"JVM内存区域有哪些？各自存什么？",a:"<strong>5大区域：</strong><br>1. <strong>堆（Heap）：</strong>存对象实例和数组。最大区域，GC主战场。分新生代(Eden+S0+S1)和老年代。<br>2. <strong>方法区（元空间）：</strong>存类信息、常量、静态变量。JDK8后从永久代移到本地内存。<br>3. <strong>虚拟机栈：</strong>线程私有，存栈帧（局部变量表+操作数栈+方法出口）。递归太深→StackOverflowError。<br>4. <strong>本地方法栈：</strong>native方法服务。<br>5. <strong>程序计数器：</strong>记录当前线程执行字节码行号。"},
+  {q:"Redis分布式锁怎么实现？Redisson的Watchdog是什么？",a:"<strong>基础方案：</strong><code>SET key value NX PX 30000</code> — 原子加锁+自动过期。<br><br><strong>三个坑：</strong>①业务没执行完锁过期→用Watchdog自动续期 ②误删别人的锁→value用UUID+解锁前比较 ③主从切换丢锁→用RedLock（多节点过半加锁）。<br><br><strong>Redisson Watchdog：</strong>加锁成功启动定时任务，每10秒续期到30秒。业务执行完显式解锁时取消续期。避免"锁过期但业务还在跑"的问题。"},
+  {q:"Spring Cloud Alibaba的核心组件有哪些？",a:"<strong>5大核心组件：</strong><br>1. <strong>Nacos：</strong>服务注册发现+配置中心（替代Eureka+Config）<br>2. <strong>Sentinel：</strong>流量控制+熔断降级+系统保护（QPS限流/线程数限流/慢调用熔断）<br>3. <strong>RocketMQ：</strong>消息队列，削峰填谷+异步解耦<br>4. <strong>Seata：</strong>分布式事务（AT/TCC/SAGA/XA模式）<br>5. <strong>Gateway：</strong>API网关，统一鉴权+路由+限流<br><br>对比Spring Cloud Netflix：Alibaba组件性能更强+中文文档完善+社区活跃。"},
+  {q:"MySQL的MVCC是什么？怎么实现可重复读？",a:"<strong>MVCC（多版本并发控制）：</strong>每条记录有两个隐藏列：<code>trx_id</code>（最近修改的事务ID）和<code>roll_pointer</code>（指向undo log旧版本）。<br><br><strong>可重复读实现：</strong>事务启动时生成<strong>ReadView</strong>，包含活跃事务ID列表。查询时比较：记录trx_id < ReadView最小事务ID → 可见；trx_id > 最大事务ID → 不可见（沿undo log找旧版本）；trx_id在活跃列表中 → 不可见。整个事务期间ReadView不变→同一SELECT结果一致。"}
+];
+let current = parseInt(localStorage.getItem('javaInterviewQ') || '0');
+let answered = {};
+
+function showQuestion(i){
+  document.getElementById('qnum').textContent = i+1;
+  document.getElementById('question').textContent = questions[i].q;
+  document.getElementById('answer').style.display = answered[i] ? 'block' : 'none';
+  document.getElementById('showBtn').style.display = answered[i] ? 'none' : 'inline-block';
+  document.getElementById('nextBtn').style.display = answered[i] ? 'inline-block' : 'none';
+  document.getElementById('counter').textContent = '已答: '+Object.keys(answered).length+'/'+questions.length;
+}
+
+function toggleAnswer(){
+  answered[current] = true;
+  localStorage.setItem('javaInterviewAnswered', JSON.stringify(answered));
+  document.getElementById('answer').style.display = 'block';
+  document.getElementById('answer').innerHTML = questions[current].a;
+  document.getElementById('showBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'inline-block';
+  document.getElementById('counter').textContent = '已答: '+Object.keys(answered).length+'/'+questions.length;
+}
+
+function nextQuestion(){
+  current = (current + 1) % questions.length;
+  localStorage.setItem('javaInterviewQ', current);
+  showQuestion(current);
+}
+
+try { answered = JSON.parse(localStorage.getItem('javaInterviewAnswered')||'{}'); } catch(e){}
+showQuestion(current);
+</script>
+</body>
+</html>

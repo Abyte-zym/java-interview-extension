@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Java面试每日一题 - 2026通关",
+  "version": "1.0.0",
+  "description": "每次打开新标签页，获取一道Java面试真题+标准答案。上千道真题覆盖阿里/字节/美团等大厂高频考点。",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "icons": {
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Java面试每日一题"
+  }
+}
